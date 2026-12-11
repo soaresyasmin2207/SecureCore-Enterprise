@@ -20,7 +20,39 @@ $('cadastrar').onclick=async()=>{try{await api('/api/filiais',{method:'POST',hea
 $('filtrar').onclick=refreshHistory;
 async function refreshQueue(){const d=await api('/api/fila');$('fila').innerHTML=d.vetor.length?`<table><tr><th>Prioridade</th><th>Ordem</th><th>Mensagem</th></tr>${d.vetor.map(x=>`<tr><td>${x.prioridade}</td><td>${x.ordem}</td><td>${esc(x.mensagem.texto)}</td></tr>`).join('')}</table>`:'Fila vazia.'}
 async function refreshFiliais(){const d=await api('/api/filiais');$('filiais').innerHTML=`<table><tr><th>Posição</th><th>Estado</th><th>Código</th><th>Nome / seed</th><th>Ação</th></tr>${d.map(x=>`<tr><td>${x.posicao}</td><td>${x.estado}</td><td>${esc(x.codigo||'—')}</td><td>${x.valor?esc(x.valor.nome)+' / '+x.valor.seed:'—'}</td><td>${x.estado==='ocupada'&&x.codigo!=='MATRIZ'?`<button class="secondary remover-filial" data-codigo="${esc(x.codigo)}">Remover</button>`:'—'}</td></tr>`).join('')}</table>`;$('filial').innerHTML=d.filter(x=>x.estado==='ocupada').map(x=>`<option value="${esc(x.codigo)}">${esc(x.codigo)} — ${esc(x.valor.nome)} (seed ${x.valor.seed})</option>`).join('');document.querySelectorAll('.remover-filial').forEach(b=>b.onclick=async()=>{try{await api('/api/filiais/'+encodeURIComponent(b.dataset.codigo),{method:'DELETE'});await refreshFiliais();msg('Filial removida.')}catch(e){msg(e.message)}})}
-async function refreshHistory(){const q=new URLSearchParams();if($('de').value)q.set('de',$('de').value);if($('ate').value)q.set('ate',$('ate').value);try{const d=await api('/api/historico?'+q);$('historico').innerHTML=d.length?`<table><tr><th>ID</th><th>Operação</th><th>Filial</th><th>Data/hora</th><th>Resultado</th></tr>${d.map(x=>`<tr><td>${x.id}</td><td>${x.modo}</td><td>${esc(x.filial)}</td><td>${esc(x.data_hora)}</td><td>${esc(x.resultado)}</td></tr>`).join('')}</table>`:'Nenhum registro.'}catch(e){msg(e.message)}}
+async function refreshHistory(){
+const q=new URLSearchParams();
+if($('de').value)q.set('de',$('de').value);
+if($('ate').value)q.set('ate',$('ate').value);
+
+try{
+    const d=await api('/api/historico?'+q);
+
+    $('historico').innerHTML=d.length?
+    `<table>
+        <tr>
+            <th>ID</th>
+            <th>Operação</th>
+            <th>Filial</th>
+            <th>Data/hora</th>
+            <th>Resultado</th>
+        </tr>
+        ${d.map(x=>`
+            <tr>
+                <td>${x.id}</td>
+                <td>${esc(x.registro.modo)}</td>
+                <td>${esc(x.registro.filial)}</td>
+                <td>${esc(x.registro.data_hora)}</td>
+                <td>${esc(x.registro.resultado)}</td>
+            </tr>
+        `).join('')}
+    </table>`:
+    'Nenhum registro.';
+}catch(e){
+    msg(e.message);
+}
+
+}
 async function refreshAll(){await Promise.all([refreshQueue(),refreshFiliais(),refreshHistory()])}refreshAll().catch(e=>msg(e.message));
 
 // Arraste a área da árvore com o mouse ou toque para navegar pelo desenho.
